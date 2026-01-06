@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Requisição API</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body class="bg-light">
+
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Teste de Webhook</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">
+                            Clique abaixo para enviar o JSON <code>{"teste": 3}</code> para a URL configurada.
+                        </p>
+                        
+                        <button id="btnEnviar" class="btn btn-success w-100 mb-3">
+                            Enviar Requisição
+                        </button>
+
+                        <div id="statusArea" class="alert alert-secondary d-none">
+                            Processando...
+                        </div>
+
+                        <label for="output" class="form-label fw-bold">Resposta do Servidor:</label>
+                        <pre id="output" class="bg-dark text-light p-3 rounded" style="min-height: 100px;">Aguardando ação...</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const btnEnviar = document.getElementById('btnEnviar');
+        const output = document.getElementById('output');
+        const statusArea = document.getElementById('statusArea');
+
+        btnEnviar.addEventListener('click', async () => {
+            const url = 'https://task.bnsir.com.br/webhook/sigavi';
+            const data = {
+                "teste": 3
+            };
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': 'Basic c2lnYXZpOk10I1dIMnZLU3gzaA=='
+            };            
+            btnEnviar.disabled = true;
+            btnEnviar.textContent = 'Enviando...';
+            output.textContent = 'Carregando...';
+            statusArea.className = 'alert alert-info';
+            statusArea.textContent = 'Enviando requisição...';
+            statusArea.classList.remove('d-none');
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify(data)
+                });
+                const responseText = await response.text();                
+                let displayData = responseText;
+                try {
+                    const json = JSON.parse(responseText);
+                    displayData = JSON.stringify(json, null, 4);
+                } catch (e) {
+                }
+
+                output.textContent = displayData;
+
+                if (response.ok) {
+                    statusArea.className = 'alert alert-success';
+                    statusArea.textContent = `Sucesso! Status: ${response.status}`;
+                } else {
+                    statusArea.className = 'alert alert-warning';
+                    statusArea.textContent = `Erro do Servidor. Status: ${response.status}`;
+                }
+
+            } catch (error) {
+                console.error(error);
+                statusArea.className = 'alert alert-danger';
+                statusArea.textContent = 'Falha na requisição (veja o console)';
+                output.textContent = `Erro: ${error.message}\n\nNOTA: Se aparecer "Failed to fetch", provavelmente é um bloqueio de CORS no servidor.`;
+            } finally {
+                btnEnviar.disabled = false;
+                btnEnviar.textContent = 'Enviar Requisição';
+            }
+        });
+    </script>
+</body>
+</html>
